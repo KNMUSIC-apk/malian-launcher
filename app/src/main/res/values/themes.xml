@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.Malian" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#FF0F1412</item>
-    </style>
-</resources>
