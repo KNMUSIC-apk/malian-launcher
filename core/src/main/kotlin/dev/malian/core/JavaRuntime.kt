@@ -25,19 +25,27 @@ class JavaRuntimes(dirs: GameDirs) {
     /** Tải zip từ [url] (kiểm tra SHA-1 nếu [sha1] không rỗng) rồi giải nén. */
     fun install(url: String, sha1: String?, onBytes: (Long) -> Unit = {}): JavaLibs {
         require(url.startsWith("https://") || url.startsWith("http://")) { "URL JRE phải bắt đầu bằng http(s)://" }
-        home.deleteRecursively()
         root.mkdirs()
         val zip = File(root, "$NAME.zip")
         downloadFile(url, zip, sha1?.takeIf { it.isNotBlank() }, 0L, onBytes)
         try {
-            extractZip(zip, home)
+            return installFromZip(zip, url)
         } finally {
             zip.delete()
         }
+    }
+
+    /** Giải nén zip JRE đã có sẵn trên máy (ví dụ file người dùng chọn từ bộ nhớ). File zip do bên gọi quản lý. */
+    fun installFromZip(zip: File, source: String): JavaLibs {
+        home.deleteRecursively()
+        extractZip(zip, home)
         val libs = findFile(home, "libjli.so")?.let { jli ->
             findFile(home, "libjvm.so")?.let { jvm -> JavaLibs(jli, jvm) }
-        } ?: throw IOException("Zip này không phải JRE hợp lệ: thiếu libjli.so hoặc libjvm.so")
-        File(home, MARKER).writeText(url)
+        } ?: run {
+            home.deleteRecursively()
+            throw IOException("Zip này không phải JRE hợp lệ: thiếu libjli.so hoặc libjvm.so")
+        }
+        File(home, MARKER).writeText(source)
         return libs
     }
 

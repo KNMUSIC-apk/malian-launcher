@@ -1,5 +1,7 @@
 package dev.malian.launcher.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -67,6 +70,7 @@ fun SettingsScreen(vm: MalianViewModel) {
             busy = javaBusy,
             onSave = vm::setJavaRuntime,
             onCheck = vm::checkJava,
+            onImport = vm::importJava,
         )
 
         HorizontalDivider()
@@ -93,7 +97,11 @@ private fun JavaSection(
     busy: Boolean,
     onSave: (String, String) -> Unit,
     onCheck: () -> Unit,
+    onImport: (android.net.Uri) -> Unit,
 ) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(onImport)
+    }
     var url by remember(savedUrl) { mutableStateOf(savedUrl) }
     var sha1 by remember(savedSha1) { mutableStateOf(savedSha1) }
 
@@ -127,6 +135,12 @@ private fun JavaSection(
         }
         Button(onClick = onCheck, enabled = !busy) {
             Text("Kiểm tra Java")
+        }
+        OutlinedButton(
+            onClick = { picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
+            enabled = !busy,
+        ) {
+            Text("Chọn file zip")
         }
         if (busy) CircularProgressIndicator(Modifier.padding(start = 8.dp))
     }

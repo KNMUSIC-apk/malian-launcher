@@ -1,6 +1,7 @@
 package dev.malian.launcher
 
 import android.app.Application
+import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -239,6 +240,34 @@ class MalianViewModel(application: Application) : AndroidViewModel(application) 
             } finally {
                 javaBusy.value = false
             }
+        }
+    }
+
+    /** Nạp JRE từ file zip người dùng chọn trên máy, rồi kiểm tra như nút Kiểm tra Java. */
+    fun importJava(uri: Uri) {
+        if (javaBusy.value) return
+        viewModelScope.launch {
+            javaBusy.value = true
+            javaOutput.value = "Đang nạp JRE từ file..."
+            val tmp = File(root, "import.zip")
+            val ok = try {
+                withContext(Dispatchers.IO) {
+                    val input = getApplication<Application>().contentResolver.openInputStream(uri)
+                        ?: error("Không mở được file đã chọn")
+                    input.use { i -> tmp.outputStream().use { i.copyTo(it) } }
+                    core.javaRuntimes.installFromZip(tmp, "import")
+                }
+                true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                javaOutput.value = "Lỗi nạp JRE: ${e.message ?: e::class.simpleName}"
+                false
+            } finally {
+                tmp.delete()
+                javaBusy.value = false
+            }
+            if (ok) checkJava()
         }
     }
 
