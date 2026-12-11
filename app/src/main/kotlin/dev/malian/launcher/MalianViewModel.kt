@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.malian.core.DeviceCode
 import dev.malian.core.GameDirs
+import dev.malian.core.JvmCommand
 import dev.malian.core.Instance
 import dev.malian.core.InstallProgress
 import dev.malian.core.LoaderKind
@@ -14,6 +15,7 @@ import dev.malian.core.Platform
 import dev.malian.core.Settings
 import dev.malian.core.VersionEntry
 import dev.malian.core.VersionManifest
+import dev.malian.launcher.jvm.JvmBridge
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,6 +45,8 @@ class MalianViewModel(application: Application) : AndroidViewModel(application) 
     val settings = MutableStateFlow(Settings())
 
     val msDeviceCode = MutableStateFlow<DeviceCode?>(null)
+    val javaOutput = MutableStateFlow<String?>(null)
+    val javaBusy = MutableStateFlow(false)
     private var loginJob: Job? = null
 
     private val events = Channel<String>(Channel.BUFFERED)
@@ -189,6 +193,52 @@ class MalianViewModel(application: Application) : AndroidViewModel(application) 
                 core.signOutMicrosoft()
             }
             settings.value = core.settings()
+        }
+    }
+
+    fun setJavaRuntime(url: String, sha1: String) {
+        viewModelScope.launch {
+            runAction(success = "Đã lưu địa chỉ JRE", failure = "Không lưu được JRE") {
+                core.setJavaRuntime(url, sha1)
+            }
+            settings.value = core.settings()
+        }
+    }
+
+    /** Tải JRE nếu chưa có, rồi chạy `java -version` để kiểm tra JVM hoạt động trên máy. */
+    fun checkJava() {
+        if (javaBusy.value) return
+        viewModelScope.launch {
+            javaBusy.value = true
+            javaOutput.value = "Đang chuẩn bị JRE..."
+            try {
+                val s = core.settings()
+                val libs = core.javaRuntimes.installed() ?: run {
+                    require(s.javaRuntimeUrl.isNotBlank()) { "Chưa nhập địa chỉ JRE ở tab Cài đặt" }
+                    javaOutput.value = "Đang tải JRE..."
+                    withContext(Dispatchers.IO) {
+                        core.javaRuntimes.install(s.javaRuntimeUrl, s.javaRuntimeSha1)
+                    }
+                }
+                javaOutput.value = "Đang chạy java -version..."
+                val log = File(root, "java-version.log")
+                val code = withContext(Dispatchers.IO) {
+                    JvmBridge.runJli(
+                        libs.jvm.absolutePath,
+                        libs.jli.absolutePath,
+                        log.absolutePath,
+                        JvmCommand.versionCheck().toTypedArray(),
+                    )
+                }
+                val text = if (log.isFile) log.readText() else ""
+                javaOutput.value = "Mã thoát: $code\n$text".trimEnd()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                javaOutput.value = "Lỗi: ${e.message ?: e::class.simpleName}"
+            } finally {
+                javaBusy.value = false
+            }
         }
     }
 

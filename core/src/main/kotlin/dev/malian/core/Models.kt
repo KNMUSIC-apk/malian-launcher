@@ -149,4 +149,6 @@ data class Settings(
     val username: String = "",
     val msClientId: String = "",
     val msSession: MicrosoftSession? = null,
+    val javaRuntimeUrl: String = "",
+    val javaRuntimeSha1: String = "",
 )

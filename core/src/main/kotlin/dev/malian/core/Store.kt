@@ -72,6 +72,7 @@ class MalianCore(val dirs: GameDirs, private val platform: Platform) {
     val installer = Installer(dirs, platform)
     private val planner = LaunchPlanner(dirs, platform)
     private val microsoft = MicrosoftAuth(SystemHttp)
+    val javaRuntimes = JavaRuntimes(dirs)
 
     private val instanceStore = JsonFileStore(
         File(dirs.data, "instances.json"),
@@ -133,6 +134,15 @@ class MalianCore(val dirs: GameDirs, private val platform: Platform) {
                 }
             }
         }
+    }
+
+    suspend fun setJavaRuntime(url: String, sha1: String) {
+        val cleanUrl = url.trim()
+        require(cleanUrl.isEmpty() || cleanUrl.startsWith("https://") || cleanUrl.startsWith("http://")) {
+            "URL JRE phải bắt đầu bằng http(s)://"
+        }
+        require(sha1.isBlank() || Regex("[0-9a-fA-F]{40}").matches(sha1.trim())) { "SHA-1 phải dài 40 ký tự hex" }
+        settingsStore.update { it.copy(javaRuntimeUrl = cleanUrl, javaRuntimeSha1 = sha1.trim()) }
     }
 
     suspend fun signOutMicrosoft() {
