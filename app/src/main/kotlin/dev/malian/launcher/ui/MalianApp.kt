@@ -15,13 +15,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,6 +33,7 @@ private data class TabItem(val label: String, val icon: ImageVector)
 private val TABS = listOf(
     TabItem("Instance", Icons.Filled.Home),
     TabItem("Phiên bản", Icons.Filled.List),
+    TabItem("Tài khoản", Icons.Filled.AccountCircle),
     TabItem("Cài đặt", Icons.Filled.Settings),
 )
 
@@ -64,6 +65,7 @@ fun MalianApp(vm: MalianViewModel = viewModel()) {
             when (tab) {
                 0 -> InstancesScreen(vm)
                 1 -> VersionsScreen(vm)
+                2 -> AccountScreen(vm)
                 else -> SettingsScreen(vm)
             }
         }

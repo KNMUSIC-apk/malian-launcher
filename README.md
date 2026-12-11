@@ -4,20 +4,21 @@ Launcher Minecraft cho Android, viết từ đầu bằng Kotlin và Jetpack Com
 
 ## Đang có (v0.1.0)
 
-- Tải danh sách phiên bản Minecraft từ máy chủ chính thức (có lọc bản thử nghiệm).
-- Cài phiên bản: tải client, thư viện và tài nguyên, kiểm tra SHA-1, tải song song, hiện tiến trình. Thử lại khi lỗi mạng.
-- Gỡ phiên bản đã cài (không gỡ khi còn instance đang dùng).
-- Tạo, đổi tên, xóa instance. Dữ liệu lưu bền sau khi tắt app.
-- Cài đặt: bật/tắt hiện bản thử nghiệm.
+- **Phiên bản:** tải danh sách từ máy chủ chính thức (có lọc bản thử nghiệm). Cài tải client, thư viện, tài nguyên và giải nén natives, kiểm tra SHA-1, tải song song, thử lại khi lỗi mạng. Gỡ được phiên bản không còn instance hay loader đang dùng.
+- **Mod loader:** cài Fabric và Quilt từ profile chính thức, gộp với phiên bản gốc, bản stable mới nhất. Gỡ được.
+- **Instance:** tạo, đổi tên, xóa. Dữ liệu lưu bền sau khi tắt app. Xem lệnh khởi chạy (tham số JVM và game đã dựng, không chạy).
+- **Tài khoản offline:** tên người chơi và UUID theo cách Minecraft tính.
+- **Cài đặt:** bật/tắt hiện bản thử nghiệm.
 
 ## Chưa có
 
-- **Chơi (khởi chạy game).** Cần một JVM nhúng và cầu nối đồ họa. Đây là phần lớn nhất và chưa làm, nên app không có nút chơi.
-- Đăng nhập tài khoản và mod loader (Fabric, Forge, NeoForge, Quilt).
+- **Chạy game.** Cần một JVM chạy được trên Android và cầu nối đồ họa (GLFW/OpenGL). Đây là phần khó nhất. Hiện app dựng được lệnh, nhưng chưa có thứ để chạy nó.
+- **Đăng nhập Microsoft.** Cần đăng ký ứng dụng Azure được Mojang duyệt. Không tự làm được.
+- **Forge và NeoForge.** Trình cài của hai loader này phải chạy bằng Java, nên cần JVM trước.
 
 ## Cấu trúc
 
-- `core/`: thuần Kotlin/JVM, không phụ thuộc Android. Chứa API phiên bản, bộ cài, quy tắc tải thư viện, kho dữ liệu. Có unit test.
+- `core/`: thuần Kotlin/JVM, không phụ thuộc Android. Chứa API phiên bản, bộ cài, gộp metadata, luật tải thư viện, dựng tham số khởi chạy, kho dữ liệu. Có unit test.
 - `app/`: giao diện Compose và ViewModel.
 
 ## Build

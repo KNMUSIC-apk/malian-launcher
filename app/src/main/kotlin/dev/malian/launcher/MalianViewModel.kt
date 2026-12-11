@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dev.malian.core.GameDirs
 import dev.malian.core.Instance
 import dev.malian.core.InstallProgress
+import dev.malian.core.LoaderKind
 import dev.malian.core.MalianCore
 import dev.malian.core.Platform
 import dev.malian.core.Settings
@@ -69,27 +70,29 @@ class MalianViewModel(application: Application) : AndroidViewModel(application) 
         if (installingId.value != null) return
         viewModelScope.launch {
             installingId.value = entry.id
-            runAction(
-                success = "Đã cài ${entry.id}",
-                failure = "Cài ${entry.id} thất bại",
-            ) {
+            runAction(success = "Đã cài ${entry.id}", failure = "Cài ${entry.id} thất bại") {
                 core.installer.install(entry) { progress.value = it }
             }
-            installingId.value = null
-            progress.value = null
-            refreshInstalled()
+            finishInstall()
+        }
+    }
+
+    fun installLoader(loader: LoaderKind, vanilla: VersionEntry) {
+        if (installingId.value != null) return
+        viewModelScope.launch {
+            val key = "${loader.label} ${vanilla.id}"
+            installingId.value = key
+            runAction(success = "Đã cài $key", failure = "Cài $key thất bại") {
+                core.installLoader(loader, vanilla) { progress.value = it }
+            }
+            finishInstall()
         }
     }
 
     fun uninstall(versionId: String) {
         viewModelScope.launch {
-            val used = instances.value.filter { it.versionId == versionId }
-            if (used.isNotEmpty()) {
-                event("Không gỡ được $versionId: đang có instance dùng phiên bản này")
-                return@launch
-            }
-            runAction(success = "Đã gỡ $versionId", failure = "Gỡ $versionId thất bại") {
-                withContext(Dispatchers.IO) { core.installer.uninstall(versionId) }
+            runAction(success = "Đã gỡ $versionId", failure = "Không gỡ được $versionId") {
+                core.uninstall(versionId)
             }
             refreshInstalled()
         }
@@ -129,6 +132,28 @@ class MalianViewModel(application: Application) : AndroidViewModel(application) 
             }
             settings.value = core.settings()
         }
+    }
+
+    fun setUsername(name: String) {
+        viewModelScope.launch {
+            runAction(success = "Đã lưu tên người chơi", failure = "Không lưu được tên") {
+                core.setUsername(name)
+            }
+            settings.value = core.settings()
+        }
+    }
+
+    /** Lệnh khởi chạy của instance, mỗi tham số một dòng. Trả về thông báo lỗi nếu không tạo được. */
+    suspend fun previewLaunch(instanceId: String): String = try {
+        core.launchArguments(instanceId).joinToString("\n")
+    } catch (e: Exception) {
+        "Không tạo được lệnh: ${e.message ?: "lỗi không rõ"}"
+    }
+
+    private suspend fun finishInstall() {
+        installingId.value = null
+        progress.value = null
+        refreshInstalled()
     }
 
     private suspend fun reloadInstances() {

@@ -13,11 +13,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -31,11 +35,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,6 +55,12 @@ fun InstancesScreen(vm: MalianViewModel) {
     var creating by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Instance?>(null) }
     var deleting by remember { mutableStateOf<Instance?>(null) }
+    var previewId by remember { mutableStateOf<String?>(null) }
+    val previewText by produceState(initialValue = "", previewId) {
+        val id = previewId
+        value = if (id == null) "" else "Đang tạo lệnh..."
+        if (id != null) value = vm.previewLaunch(id)
+    }
 
     Box(Modifier.fillMaxSize()) {
         if (instances.isEmpty()) {
@@ -65,6 +77,7 @@ fun InstancesScreen(vm: MalianViewModel) {
                 items(instances, key = { it.id }) { instance ->
                     InstanceCard(
                         instance = instance,
+                        onPreview = { previewId = instance.id },
                         onRename = { renaming = instance },
                         onDelete = { deleting = instance },
                     )
@@ -120,10 +133,33 @@ fun InstancesScreen(vm: MalianViewModel) {
             dismissButton = { TextButton(onClick = { deleting = null }) { Text("Hủy") } },
         )
     }
+
+    if (previewId != null) {
+        AlertDialog(
+            onDismissRequest = { previewId = null },
+            title = { Text("Lệnh khởi chạy") },
+            text = {
+                SelectionContainer {
+                    Text(
+                        previewText,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { previewId = null }) { Text("Đóng") } },
+        )
+    }
 }
 
 @Composable
-private fun InstanceCard(instance: Instance, onRename: () -> Unit, onDelete: () -> Unit) {
+private fun InstanceCard(
+    instance: Instance,
+    onPreview: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Text(instance.name, style = MaterialTheme.typography.titleMedium)
@@ -133,6 +169,11 @@ private fun InstanceCard(instance: Instance, onRename: () -> Unit, onDelete: () 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onPreview) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Lệnh khởi chạy")
+                }
                 TextButton(onClick = onRename) {
                     Icon(Icons.Filled.Edit, contentDescription = null)
                     Spacer(Modifier.width(4.dp))

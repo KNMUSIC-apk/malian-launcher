@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.item
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.malian.core.InstallProgress
+import dev.malian.core.LoaderKind
 import dev.malian.core.VersionEntry
 import dev.malian.launcher.MalianViewModel
 
@@ -43,54 +45,115 @@ fun VersionsScreen(vm: MalianViewModel) {
     val progress by vm.progress.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
 
-    val versions = manifest?.versions.orEmpty()
-        .filter { settings.showSnapshots || it.type == "release" }
+    val allVersions = manifest?.versions.orEmpty()
+    val manifestIds = allVersions.map { it.id }.toSet()
+    val versions = allVersions.filter { settings.showSnapshots || it.type == "release" }
+    val loaderIds = installed.filter { it !in manifestIds }
+    val anyInstalling = installing != null
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "Phiên bản Minecraft",
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(onClick = { vm.loadManifest() }, enabled = !loading) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Tải lại danh sách")
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Phiên bản Minecraft",
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { vm.loadManifest() }, enabled = !loading) {
+                    Icon(Icons.Filled.Refresh, contentDescription = "Tải lại danh sách")
+                }
             }
         }
-
         if (loading) {
-            LinearProgressIndicator(Modifier.fillMaxWidth())
+            item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         }
-
         error?.let { message ->
-            Text(message, color = MaterialTheme.colorScheme.error)
-            Button(onClick = { vm.loadManifest() }, enabled = !loading) { Text("Thử lại") }
+            item {
+                Text(message, color = MaterialTheme.colorScheme.error)
+                Button(onClick = { vm.loadManifest() }, enabled = !loading) { Text("Thử lại") }
+            }
         }
-
+        installing?.let { key ->
+            item { InstallBanner(key, progress) }
+        }
+        if (loaderIds.isNotEmpty()) {
+            item { SectionTitle("Mod loader đã cài") }
+            items(loaderIds, key = { "loader-$it" }) { id ->
+                LoaderRow(id = id, enabled = !anyInstalling, onUninstall = { vm.uninstall(id) })
+            }
+        }
+        item { SectionTitle("Phiên bản Minecraft") }
         if (!settings.showSnapshots) {
-            Text(
-                "Đang chỉ hiện bản chính thức. Bật \"Hiện bản thử nghiệm\" trong Cài đặt để xem thêm.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
-        }
-
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(vertical = 12.dp),
-        ) {
-            items(versions, key = { it.id }) { entry ->
-                VersionRow(
-                    entry = entry,
-                    isInstalled = entry.id in installed,
-                    isInstalling = installing == entry.id,
-                    anyInstalling = installing != null,
-                    progress = progress,
-                    onInstall = { vm.install(entry) },
-                    onUninstall = { vm.uninstall(entry.id) },
+            item {
+                Text(
+                    "Đang chỉ hiện bản chính thức. Bật \"Hiện bản thử nghiệm\" trong Cài đặt để xem thêm.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        items(versions, key = { it.id }) { entry ->
+            VersionRow(
+                entry = entry,
+                isInstalled = entry.id in installed,
+                isInstalling = installing == entry.id,
+                anyInstalling = anyInstalling,
+                onInstall = { vm.install(entry) },
+                onUninstall = { vm.uninstall(entry.id) },
+                onLoader = { loader -> vm.installLoader(loader, entry) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun InstallBanner(key: String, progress: InstallProgress?) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Đang cài $key", style = MaterialTheme.typography.titleSmall)
+            if (progress == null) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            } else {
+                LinearProgressIndicator(
+                    progress = { progress.fraction },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    "${progress.label} · ${megabytes(progress.doneBytes)} / ${megabytes(progress.totalBytes)} MB",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+@Composable
+private fun LoaderRow(id: String, enabled: Boolean, onUninstall: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(id, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Mod loader",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            OutlinedButton(onClick = onUninstall, enabled = enabled) { Text("Gỡ") }
         }
     }
 }
@@ -101,9 +164,9 @@ private fun VersionRow(
     isInstalled: Boolean,
     isInstalling: Boolean,
     anyInstalling: Boolean,
-    progress: InstallProgress?,
     onInstall: () -> Unit,
     onUninstall: () -> Unit,
+    onLoader: (LoaderKind) -> Unit,
 ) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
@@ -129,17 +192,18 @@ private fun VersionRow(
                     }
                 }
             }
-            if (isInstalling && progress != null) {
+            if (isInstalled && !isInstalling) {
                 Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { progress.fraction },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    "${progress.label} · ${megabytes(progress.doneBytes)} / ${megabytes(progress.totalBytes)} MB",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LoaderKind.entries.forEach { loader ->
+                        OutlinedButton(
+                            onClick = { onLoader(loader) },
+                            enabled = !anyInstalling,
+                        ) {
+                            Text("+ ${loader.label}")
+                        }
+                    }
+                }
             }
         }
     }

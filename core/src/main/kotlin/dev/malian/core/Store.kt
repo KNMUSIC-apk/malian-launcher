@@ -1,7 +1,9 @@
 package dev.malian.core
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
@@ -12,6 +14,7 @@ import java.util.UUID
 class GameDirs(val root: File) {
     val versions = File(root, "versions")
     val libraries = File(root, "libraries")
+    val assetsRoot = File(root, "assets")
     val assetIndexes = File(root, "assets/indexes")
     val objects = File(root, "assets/objects")
     val instances = File(root, "instances")
@@ -61,9 +64,10 @@ class JsonFileStore<T>(
     }
 }
 
-/** Điểm vào của lõi: quản lý instance, cài đặt và việc cài phiên bản. */
-class MalianCore(val dirs: GameDirs, platform: Platform) {
+/** Điểm vào của lõi: instance, cài đặt, cài và gỡ phiên bản, mod loader, lệnh khởi chạy. */
+class MalianCore(val dirs: GameDirs, private val platform: Platform) {
     val installer = Installer(dirs, platform)
+    private val planner = LaunchPlanner(dirs, platform)
 
     private val instanceStore = JsonFileStore(
         File(dirs.data, "instances.json"),
@@ -82,11 +86,49 @@ class MalianCore(val dirs: GameDirs, platform: Platform) {
         settingsStore.update { it.copy(showSnapshots = show) }
     }
 
+    suspend fun setUsername(name: String) {
+        val clean = name.trim()
+        require(OfflineAccounts.isValidName(clean)) {
+            "Tên chỉ gồm chữ cái, số và dấu gạch dưới, dài 3 đến 16 ký tự"
+        }
+        settingsStore.update { it.copy(username = clean) }
+    }
+
     fun installedVersionIds(): List<String> =
         dirs.versions.listFiles().orEmpty()
             .filter { it.isDirectory && installer.isInstalled(it.name) }
             .map { it.name }
             .sorted()
+
+    /** Các phiên bản đã cài mà kế thừa trực tiếp từ [versionId] (mod loader). */
+    fun dependents(versionId: String): List<String> = installedVersionIds().filter { id ->
+        val file = File(dirs.versionDir(id), "$id.json")
+        file.isFile && runCatching {
+            MalianJson.decodeFromString<VersionMeta>(file.readText()).inheritsFrom == versionId
+        }.getOrDefault(false)
+    }
+
+    suspend fun uninstall(versionId: String) {
+        val usedBy = listInstances().filter { it.versionId == versionId }
+        require(usedBy.isEmpty()) {
+            "Đang có instance dùng $versionId: ${usedBy.joinToString { it.name }}"
+        }
+        val loaders = dependents(versionId)
+        require(loaders.isEmpty()) { "Đang có mod loader phụ thuộc: ${loaders.joinToString()}" }
+        withContext(Dispatchers.IO) { installer.deleteFiles(versionId) }
+    }
+
+    suspend fun installLoader(
+        loader: LoaderKind,
+        vanilla: VersionEntry,
+        onProgress: (InstallProgress) -> Unit,
+    ): String {
+        val versions = fetchLoaderVersions(loader, vanilla.id)
+        val version = requireNotNull(pickLoaderVersion(versions)) {
+            "Chưa có bản ${loader.label} cho ${vanilla.id}"
+        }
+        return installer.installLoader(loader, vanilla, version, onProgress)
+    }
 
     suspend fun listInstances(): List<Instance> = instanceStore.load()
 
@@ -107,6 +149,22 @@ class MalianCore(val dirs: GameDirs, platform: Platform) {
     suspend fun deleteInstance(id: String) {
         instanceStore.update { list -> list.filterNot { it.id == id } }
         dirs.instanceDir(id).deleteRecursively()
+    }
+
+    /** Tham số khởi chạy của instance với tài khoản đang chọn. Chỉ tính, không chạy game. */
+    suspend fun launchArguments(instanceId: String): List<String> {
+        val instance = listInstances().firstOrNull { it.id == instanceId }
+            ?: throw IllegalArgumentException("Không tìm thấy instance")
+        val account = settings().username
+        require(OfflineAccounts.isValidName(account)) { "Chưa đặt tên người chơi ở tab Tài khoản" }
+        return withContext(Dispatchers.IO) {
+            planner.buildArguments(
+                versionId = instance.versionId,
+                gameDir = dirs.instanceDir(instance.id),
+                username = account,
+                uuid = OfflineAccounts.uuidFor(account),
+            )
+        }
     }
 
     private fun validName(name: String): String {
