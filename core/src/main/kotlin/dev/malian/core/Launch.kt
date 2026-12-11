@@ -1,5 +1,6 @@
 package dev.malian.core
 
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -122,7 +123,7 @@ class LaunchPlanner(private val dirs: GameDirs, private val platform: Platform) 
                     if (element.isString) out += element.content
                 }
                 is JsonObject -> {
-                    val rules = element["rules"]?.let { MalianJson.decodeFromJsonElement<List<Rule>>(it) }
+                    val rules = element["rules"]?.let { MalianJson.decodeFromJsonElement(ListSerializer(Rule.serializer()), it) }
                     if (!Rules.allowed(rules, platform)) continue
                     when (val value = element["value"]) {
                         is JsonPrimitive -> out += value.content
