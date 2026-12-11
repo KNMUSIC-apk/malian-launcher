@@ -91,6 +91,11 @@ object LauncherSettings : SettingsRegistry() {
     val launcherTaskMenuExpanded = boolSetting("launcherTaskMenuExpanded", true)
 
     /**
+     * 是否使用 malian 的 hub 作为主页面（关闭后回到经典主页）
+     */
+    val launcherHubEnabled = boolSetting("launcherHubEnabled", true)
+
+    /**
      * 启动器背景元素不透明度
      */
     val launcherBackgroundOpacity = intSetting("launcherBackgroundOpacity", 80, 20..100)
