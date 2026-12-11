@@ -8,12 +8,13 @@ Launcher Minecraft cho Android, viết từ đầu bằng Kotlin và Jetpack Com
 - **Mod loader:** cài Fabric và Quilt từ profile chính thức, gộp với phiên bản gốc, bản stable mới nhất. Gỡ được.
 - **Instance:** tạo, đổi tên, xóa. Dữ liệu lưu bền sau khi tắt app. Xem lệnh khởi chạy (tham số JVM và game đã dựng, không chạy).
 - **Tài khoản offline:** tên người chơi và UUID theo cách Minecraft tính.
+- **Tài khoản Microsoft:** đăng nhập bằng device code (Xbox Live, XSTS, Minecraft Services), tự làm mới phiên, đăng xuất. Cần Azure Client ID của chính bạn, nhập ở tab Tài khoản. Launcher không có Client ID chung.
 - **Cài đặt:** bật/tắt hiện bản thử nghiệm.
 
 ## Chưa có
 
 - **Chạy game.** Cần một JVM chạy được trên Android và cầu nối đồ họa (GLFW/OpenGL). Đây là phần khó nhất. Hiện app dựng được lệnh, nhưng chưa có thứ để chạy nó.
-- **Đăng nhập Microsoft.** Cần đăng ký ứng dụng Azure được Mojang duyệt. Không tự làm được.
+- **Ghi chú Microsoft.** Mojang có thể yêu cầu duyệt ứng dụng Azure mới trước khi đăng nhập Minecraft hoạt động. Điều này nằm ngoài tầm kiểm soát của dự án. Chưa kiểm trên tài khoản thật.
 - **Forge và NeoForge.** Trình cài của hai loader này phải chạy bằng Java, nên cần JVM trước.
 
 ## Cấu trúc
