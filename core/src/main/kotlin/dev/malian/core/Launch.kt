@@ -27,6 +27,9 @@ object NativeExtractor {
     }
 }
 
+/** Danh tính dùng khi khởi chạy: offline ("legacy", token "0") hoặc Microsoft ("msa"). */
+data class LaunchIdentity(val name: String, val uuid: String, val accessToken: String, val userType: String)
+
 /** Metadata đã gộp theo chuỗi kế thừa, cùng file client gốc. */
 data class ResolvedVersion(val id: String, val meta: VersionMeta, val clientJar: File)
 
@@ -68,6 +71,8 @@ class LaunchPlanner(private val dirs: GameDirs, private val platform: Platform) 
         gameDir: File,
         username: String,
         uuid: String,
+        accessToken: String = "0",
+        userType: String = "legacy",
         maxMemoryMb: Int = 2048,
     ): List<String> {
         val resolved = resolver.resolve(versionId)
@@ -89,10 +94,10 @@ class LaunchPlanner(private val dirs: GameDirs, private val platform: Platform) 
         val values = mapOf(
             "auth_player_name" to username,
             "auth_uuid" to uuid,
-            "auth_access_token" to "0",
+            "auth_access_token" to accessToken,
             "auth_xuid" to "0",
             "clientid" to "",
-            "user_type" to "legacy",
+            "user_type" to userType,
             "version_name" to resolved.id,
             "version_type" to meta.type,
             "game_directory" to gameDir.absolutePath,

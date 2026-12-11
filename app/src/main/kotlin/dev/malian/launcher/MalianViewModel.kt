@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.malian.core.DeviceCode
 import dev.malian.core.GameDirs
 import dev.malian.core.Instance
 import dev.malian.core.InstallProgress
@@ -13,7 +14,9 @@ import dev.malian.core.Platform
 import dev.malian.core.Settings
 import dev.malian.core.VersionEntry
 import dev.malian.core.VersionManifest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -38,6 +41,9 @@ class MalianViewModel(application: Application) : AndroidViewModel(application) 
     val progress = MutableStateFlow<InstallProgress?>(null)
     val instances = MutableStateFlow<List<Instance>>(emptyList())
     val settings = MutableStateFlow(Settings())
+
+    val msDeviceCode = MutableStateFlow<DeviceCode?>(null)
+    private var loginJob: Job? = null
 
     private val events = Channel<String>(Channel.BUFFERED)
     val eventFlow = events.receiveAsFlow()
@@ -150,6 +156,42 @@ class MalianViewModel(application: Application) : AndroidViewModel(application) 
         "Không tạo được lệnh: ${e.message ?: "lỗi không rõ"}"
     }
 
+    fun setMicrosoftClientId(id: String) {
+        viewModelScope.launch {
+            runAction(success = "Đã lưu Client ID", failure = "Không lưu được Client ID") {
+                core.setMicrosoftClientId(id)
+            }
+            settings.value = core.settings()
+        }
+    }
+
+    fun loginMicrosoft() {
+        if (loginJob?.isActive == true) return
+        loginJob = viewModelScope.launch {
+            try {
+                runAction(success = "Đã đăng nhập Microsoft", failure = "Đăng nhập Microsoft thất bại") {
+                    core.loginMicrosoft { msDeviceCode.value = it }
+                }
+            } finally {
+                msDeviceCode.value = null
+                viewModelScope.launch { settings.value = core.settings() }
+            }
+        }
+    }
+
+    fun cancelMicrosoftLogin() {
+        loginJob?.cancel()
+    }
+
+    fun signOutMicrosoft() {
+        viewModelScope.launch {
+            runAction(success = "Đã đăng xuất Microsoft", failure = "Không đăng xuất được") {
+                core.signOutMicrosoft()
+            }
+            settings.value = core.settings()
+        }
+    }
+
     private suspend fun finishInstall() {
         installingId.value = null
         progress.value = null
@@ -168,6 +210,8 @@ class MalianViewModel(application: Application) : AndroidViewModel(application) 
         try {
             block()
             success?.let { event(it) }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             event("$failure: ${e.message ?: "lỗi không rõ"}")
         }

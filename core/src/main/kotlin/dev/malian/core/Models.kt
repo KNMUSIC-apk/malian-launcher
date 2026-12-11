@@ -147,4 +147,6 @@ data class Instance(
 data class Settings(
     val showSnapshots: Boolean = false,
     val username: String = "",
+    val msClientId: String = "",
+    val msSession: MicrosoftSession? = null,
 )
