@@ -1462,4 +1462,23 @@
     <string name="fm_editor_non_printable">Ký tự ẩn</string>
     <string name="fm_nav_back">Quay lại</string>
     <string name="fm_nav_forward">Tiến lên</string>
+
+    <string name="hub_greeting">Chào mừng trở lại, %1$s!</string>
+    <string name="hub_guest">Khách</string>
+    <string name="hub_rail_versions">Phiên bản</string>
+    <string name="hub_rail_account">Tài khoản</string>
+    <string name="hub_rail_multiplayer">Nhiều người</string>
+    <string name="hub_rail_classic">Giao diện cũ</string>
+    <string name="hub_ready">Sẵn sàng chơi</string>
+    <string name="hub_no_selection">Chưa chọn phiên bản</string>
+    <string name="hub_install_first">Hãy cài một phiên bản để bắt đầu</string>
+    <string name="hub_play">Chơi</string>
+    <string name="hub_settings">Cài đặt</string>
+    <string name="hub_recent">Phiên bản gần đây</string>
+    <string name="hub_search">Tìm phiên bản</string>
+    <string name="hub_empty">Chưa có phiên bản nào được cài.</string>
+    <string name="hub_open_versions">Mở mục Phiên bản</string>
+    <string name="hub_count">Đã cài %1$d phiên bản</string>
+    <string name="settings_launcher_hub_title">Hub malian làm màn hình chính</string>
+    <string name="settings_launcher_hub_summary">Dùng màn hình chính mới. Tắt để quay về giao diện cổ điển.</string>
 </resources>

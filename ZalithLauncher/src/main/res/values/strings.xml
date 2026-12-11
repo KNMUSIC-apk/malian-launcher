@@ -3242,4 +3242,23 @@
     <string name="note_weaver_room_size">Room size</string>
     <!-- Parameter slider in the NoteWeaver reverb effect -->
     <string name="note_weaver_damping">Damping</string>
+
+    <string name="hub_greeting">Welcome back, %1$s!</string>
+    <string name="hub_guest">Guest</string>
+    <string name="hub_rail_versions">Versions</string>
+    <string name="hub_rail_account">Accounts</string>
+    <string name="hub_rail_multiplayer">Multiplayer</string>
+    <string name="hub_rail_classic">Classic view</string>
+    <string name="hub_ready">Ready to play</string>
+    <string name="hub_no_selection">No version selected</string>
+    <string name="hub_install_first">Install a version to start</string>
+    <string name="hub_play">Play</string>
+    <string name="hub_settings">Settings</string>
+    <string name="hub_recent">Recent versions</string>
+    <string name="hub_search">Search versions</string>
+    <string name="hub_empty">No versions installed yet.</string>
+    <string name="hub_open_versions">Open Versions</string>
+    <string name="hub_count">%1$d versions installed</string>
+    <string name="settings_launcher_hub_title">Malian home hub</string>
+    <string name="settings_launcher_hub_summary">Use the new home screen. Turn off to return to the classic home.</string>
 </resources>
